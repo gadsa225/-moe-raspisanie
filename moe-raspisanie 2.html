@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Моё расписание</title>
+<style>
+:root{--pink:#f5a9c8;--deep:#b94d7e;--pale:#fff0f6;--ink:#563747}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:linear-gradient(145deg,#ffe6f0,#f8c9dd);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+main{max-width:520px;margin:auto}.panel{background:#ffffffdc;border:1px solid #fff;border-radius:25px;padding:18px;box-shadow:0 8px 25px #b94d7e22}
+h1{text-align:center;font-size:25px;margin:5px 0 8px}.clock{text-align:center;font-size:15px;color:#946078;margin-bottom:14px}
+.days{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:12px 0 16px}
+button{border:0;border-radius:16px;padding:10px 13px;background:#ffe1ed;color:#8e4165;font-weight:700;font-size:14px}
+button.active{background:#d96e9c;color:white}
+.count{background:var(--pale);border-radius:20px;padding:15px;text-align:center;margin:12px 0}
+.count small{display:block;color:#9b6380}.count strong{font-size:27px;color:var(--deep)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:10px 7px;border-bottom:1px solid #f3d7e3}td:first-child{font-weight:700;color:#a64d78;width:38px}td:last-child{text-align:right;color:#95657b;font-size:12px}
+tr.now{background:#ffe0ed;font-weight:700}tr.break{color:#b18a9b}
+.note{text-align:center;font-size:11px;color:#a47b8e;margin-top:14px}
+</style>
+</head>
+<body><main><section class="panel">
+<h1>🌸 Моё расписание</h1><div class="clock" id="clock"></div>
+<div class="days" id="days"></div>
+<div class="count"><small id="status">До следующего звонка</small><strong id="timer">--:--</strong></div>
+<table id="lessons"></table>
+<div class="note">Расписание звонков • время обновляется автоматически</div>
+</section></main>
+<script>
+const days=['ПН','ВТ','СР','ЧТ','ПТ'];
+const subjects={
+'ПН':['РОД','Труд','Химия','Биология','Английский','Информатика','Физкультура'],
+'ВТ':['Русский язык','Физика','Алгебра','Геометрия (?)','Литература','Биология','Классный час'],
+'СР':['Литература','Русский язык','Алгебра','ИЗО','Биология','Музыка','Английский'],
+'ЧТ':['Русский язык','Информатика','Литература','История','Английский','ОБЗР','Физкультура'],
+'ПТ':['ОГЭ (?)','Информатика','Физика','Алгебра','Геометрия','Физкультура']
+};
+const times=[['08:00','08:45'],['08:55','09:40'],['10:00','10:45'],['11:05','11:50'],['12:00','12:45'],['12:55','13:40'],['14:00','14:45']];
+let selected=days[Math.max(0,Math.min(4,new Date().getDay()-1))]||'ПН';
+const dayBox=document.getElementById('days');
+days.forEach(d=>{let b=document.createElement('button');b.textContent=d;b.onclick=()=>{selected=d;render()};b.id='d'+d;dayBox.appendChild(b)});
+function render(){
+days.forEach(d=>document.getElementById('d'+d).classList.toggle('active',d===selected));
+let rows='';(subjects[selected]||[]).forEach((s,i)=>{rows+=`<tr id="lesson${i}"><td>${i+1}</td><td>${s}</td><td>${times[i][0]}–${times[i][1]}</td></tr>`;if(i<subjects[selected].length-1){let gap=(new Date('2000-01-01T'+times[i+1][0])-new Date('2000-01-01T'+times[i][1]))/60000;rows+=`<tr class="break"><td>·</td><td>Перемена</td><td>${gap} мин</td></tr>`}});document.getElementById('lessons').innerHTML=rows;
+}
+function tick(){
+let now=new Date();document.getElementById('clock').textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'})+' · '+now.toLocaleTimeString('ru-RU');
+let m=now.getHours()*60+now.getMinutes()+now.getSeconds()/60, next=null, active=-1;
+times.forEach((t,i)=>{let a=+t[0].slice(0,2)*60+(+t[0].slice(3)),b=+t[1].slice(0,2)*60+(+t[1].slice(3));if(m>=a&&m<b)active=i;if(m<a&&next===null)next=a});
+document.querySelectorAll('tr[id^="lesson"]').forEach(x=>x.classList.remove('now'));
+if(active>=0){document.getElementById('lesson'+active)?.classList.add('now');document.getElementById('status').textContent='Сейчас идёт '+(active+1)+' урок'}
+else document.getElementById('status').textContent=next===null?'Уроки на сегодня закончились':'До следующего звонка';
+if(next!==null){let sec=Math.max(0,Math.floor(next*60-(now.getHours()*3600+now.getMinutes()*60+now.getSeconds())));document.getElementById('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+else document.getElementById('timer').textContent='♡';
+}
+render();tick();setInterval(tick,1000);
+</script></body></html>
